@@ -1,0 +1,46 @@
+# ==============================================================================
+# docker-compose.yml — ComfyUI + Deforum with NVIDIA GPU
+# ==============================================================================
+#
+# Usage:
+#   docker compose up --build        (first time / after Dockerfile changes)
+#   docker compose up -d             (detached, subsequent runs)
+#   docker compose down              (stop & remove containers)
+#
+# Folder layout on host (created automatically):
+#   ./output/    — ComfyUI rendered images & Deforum video output
+#   ./models/    — Checkpoints, LoRAs, VAEs, etc.
+# ==============================================================================
+
+services:
+  comfyui:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: comfyui-deforum
+    restart: unless-stopped
+
+    ports:
+      - "8188:8188"
+
+    # ---- Persistent volumes --------------------------------------------------
+    # Models folder:  place your .safetensors / .ckpt files on the host and
+    #                 they'll appear inside the container automatically.
+    # Output folder:  all generated images & videos survive container restarts.
+    volumes:
+      - ./models:/app/models
+      - ./output:/app/output
+
+    # ---- NVIDIA GPU access ---------------------------------------------------
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all # expose every GPU; change to "1" if needed
+              capabilities: [ gpu ]
+
+    # ---- Optional environment overrides --------------------------------------
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=compute,utility
